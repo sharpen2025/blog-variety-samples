@@ -143,11 +143,11 @@ function computeChecks(){
     blogs.forEach(b=>{ const ps=all.filter(p=>p.blog===b&&p.day===d); const f=ps.map(p=>p.format); const dup=f.filter((x,i)=>f.indexOf(x)!==i); if(dup.length) sameDayBlog.push(`${NAMES[b]||b} ${d}일차: ${dup.join(', ')} 겹침`); }); }
   R.sameSlot=sameSlot; R.sameDayBlog=sameDayBlog;
   // 2 같은 업체 연속 겹침(전날 같은 시각, 바로 앞 글)
-  const consec=[];
+  const consec=[], adj=[];
   blogs.forEach(b=>{ const ps=[...ST.data[b].posts].sort((a,c)=>a.day-c.day||a.slot.localeCompare(c.slot));
-    ps.forEach((p,i)=>{ if(i>0&&ps[i-1].format===p.format) consec.push(`${NAMES[b]||b} ${ps[i-1].day}일차 ${ps[i-1].slot} → ${p.day}일차 ${p.slot}: ${p.format} 연달아`);
+    ps.forEach((p,i)=>{ if(i>0&&ps[i-1].format===p.format) adj.push(`${NAMES[b]||b} ${ps[i-1].day}일차 ${ps[i-1].slot} → ${p.day}일차 ${p.slot}: ${p.format} 연달아`);
       const y=ps.find(q=>q.day===p.day-1&&q.slot===p.slot); if(y&&y.format===p.format) consec.push(`${NAMES[b]||b} ${y.day}→${p.day}일차 ${p.slot}: 전날 같은 시각과 같은 ${p.format}`); }); });
-  R.consec=consec;
+  R.consec=consec; R.adj=adj;
   // 3 제목 끝말 반복(같은 업체 10일 안 3번 이상) + 업체끼리 같은 날 같은 꼴
   const endRep=[], shapeSame=[];
   blogs.forEach(b=>{ const cnt={}; ST.data[b].posts.forEach(p=>{ const e=endWord(p.title); (cnt[e]=cnt[e]||[]).push(p.day+'일차 '+p.slot); }); Object.entries(cnt).forEach(([e,l])=>{ if(l.length>=3) endRep.push(`${NAMES[b]||b} 끝말 "${e}" ${l.length}번 (${l.join(', ')})`); }); });
@@ -167,13 +167,14 @@ function viewCheck(){
   let h=`<p class="hint">들어온 데이터 ${R.total}편(${R.byBlog.join(', ')})으로 자동 계산합니다. 0이면 겹침 없음.</p><div class="checks">`;
   h+=box('같은 날 같은 시각 형식 겹침',R.sameSlot,'6곳이 같은 시각에 같은 형식을 쓴 경우');
   h+=box('같은 업체 하루 3편 형식 겹침',R.sameDayBlog,'한 업체 하루 3편 안 같은 형식');
-  h+=box('같은 업체 연속 겹침',R.consec,'바로 앞 글, 전날 같은 시각과 같은 형식');
+  h+=box('같은 업체 전날 같은 시각 겹침',R.consec,'전날 같은 시각과 같은 형식');
+  h+=box('같은 업체 바로 앞 글과 같은 형식(참고)',R.adj,'전날 17:30 글과 다음 날 07:00 글이 같은 형식. 배치표에서 생긴 것',true);
   h+=box('제목 끝말 반복(3번 이상)',R.endRep,'같은 업체 10일 안 같은 끝 낱말 3번 이상');
   h+=box('업체끼리 같은 날 같은 제목 꼴',R.shapeSame,'질문/평서, 쉼표, 숫자, 끝 낱말이 모두 같은 경우',true);
   h+=box('업체끼리 같은 첫 문장',R.firstSame,'본문 첫 문장 앞 18자가 같은 경우');
   h+=box('배치표와 다른 형식',R.mismatch,'format_matrix.json 과 다른 칸',true);
   h+='</div>';
-  [['같은 날 같은 시각 형식 겹침',R.sameSlot],['같은 업체 하루 3편 형식 겹침',R.sameDayBlog],['같은 업체 연속 겹침',R.consec],['제목 끝말 반복',R.endRep],['업체끼리 같은 날 같은 제목 꼴',R.shapeSame],['업체끼리 같은 첫 문장',R.firstSame],['배치표와 다른 형식',R.mismatch]].forEach(([l,list])=>{ if(list.length) h+=`<details class="det"><summary>${l} ${list.length}건 보기</summary><ul>${list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`; });
+  [['같은 날 같은 시각 형식 겹침',R.sameSlot],['같은 업체 하루 3편 형식 겹침',R.sameDayBlog],['같은 업체 전날 같은 시각 겹침',R.consec],['같은 업체 바로 앞 글과 같은 형식(참고)',R.adj],['제목 끝말 반복',R.endRep],['업체끼리 같은 날 같은 제목 꼴',R.shapeSame],['업체끼리 같은 첫 문장',R.firstSame],['배치표와 다른 형식',R.mismatch]].forEach(([l,list])=>{ if(list.length) h+=`<details class="det"><summary>${l} ${list.length}건 보기</summary><ul>${list.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></details>`; });
   return h;
 }
 
